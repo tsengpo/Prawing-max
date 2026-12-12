@@ -181,6 +181,26 @@
     .mm-howto-btn:active{transform:scale(.95)}
     .mm-flow{font-size:11px;font-weight:800;letter-spacing:.14em;color:rgba(207,250,254,.75);text-shadow:0 1px 8px rgba(0,0,0,.9)}
     @media (prefers-reduced-motion:reduce){.mm-hero,.mm-shimmer,.mm-bubble,.mm-start,.mm-start::after{animation:none}}
+    /* ===== 手動滑竿揚竿 + 搏蝦特效開關 ===== */
+    html,body{overscroll-behavior:none}
+    #three-container{touch-action:none}
+    #swipe-hint{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);z-index:18;pointer-events:none;display:flex;align-items:center;gap:7px;padding:7px 16px;border-radius:999px;background:rgba(2,16,26,.72);border:1px solid rgba(103,232,249,.55);color:#e0f2fe;font-size:14px;font-weight:900;letter-spacing:.1em;text-shadow:0 1px 6px rgba(0,0,0,.9);backdrop-filter:blur(6px)}
+    #swipe-hint.hidden{display:none}
+    .swipe-hint-arrow{display:inline-block;color:#67e8f9;font-size:17px;animation:swipe-arrow 1.05s ease-in-out infinite}
+    @keyframes swipe-arrow{0%,100%{transform:translateY(3px);opacity:.55}50%{transform:translateY(-4px);opacity:1}}
+    @media (prefers-reduced-motion:reduce){.swipe-hint-arrow{animation:none}}
+    .fx-toggle-row{display:flex;align-items:center;gap:10px;padding:8px 16px;background:#020617;border-top:1px solid #1e293b}
+    .fx-toggle-label{flex:1;min-width:0}
+    .fx-toggle-title{font-size:13px;font-weight:900;color:#e2e8f0}
+    .fx-toggle-sub{font-size:10px;font-weight:700;color:#94a3b8;line-height:1.35}
+    #btn-toggle-fx{flex:none;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-radius:999px;background:#0f172a;border:1px solid #334155;color:#cbd5e1;font-size:12px;font-weight:900;cursor:pointer}
+    #btn-toggle-fx:active{transform:scale(.96)}
+    .fx-switch{position:relative;width:44px;height:24px;border-radius:999px;background:#334155;transition:background .18s;flex:none}
+    .fx-knob{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:999px;background:#e2e8f0;transition:transform .18s}
+    #btn-toggle-fx[aria-checked="true"]{border-color:rgba(34,211,238,.7);color:#a5f3fc}
+    #btn-toggle-fx[aria-checked="true"] .fx-switch{background:#0891b2}
+    #btn-toggle-fx[aria-checked="true"] .fx-knob{transform:translateX(20px);background:#fff}
+    body.fx-off #btn-fight-reel{box-shadow:0 6px 18px rgba(0,0,0,.45)!important;animation:none!important}
   </style>
 </head>
 <body class="w-screen h-screen m-0 p-0 text-slate-100 flex flex-col select-none overflow-hidden bg-slate-950">
@@ -290,7 +310,6 @@
 <button type="button" disabled class="hidden">3. 特選釣餌</button>
 <button type="button" disabled class="hidden">4. 蝦池與坐位</button>
 <button type="button" disabled class="hidden">5. 自動分配報告</button>
-<button type="button" disabled class="hidden">⚡ 揚竿開槍</button>
 <button type="button" disabled class="hidden">上一步</button>
 <button type="button" disabled class="hidden">下一步</button>
 <button type="button" disabled class="hidden">就餌率大增! 📢 老闆沒蝦啊！</button>
@@ -344,7 +363,7 @@
     <div id="strike-impact-overlay" class="pointer-events-none absolute inset-0 z-20 opacity-0 transition-opacity duration-150 flex items-center justify-center overflow-hidden">
       <div class="absolute inset-0 bg-gradient-to-t from-cyan-500/20 via-amber-300/10 to-white/20"></div>
       <div id="strike-pop-badge" class="relative z-10 px-6 py-3 rounded-3xl bg-gradient-to-r from-amber-500 via-red-600 to-rose-600 text-white font-black text-2xl sm:text-4xl tracking-widest shadow-[0_0_40px_rgba(245,158,11,0.9)] border-2 border-yellow-200">
-        ⚡ 揚竿開槍！
+        ⚡ 揚竿！
       </div>
     </div>
 
@@ -352,7 +371,7 @@
     <div id="center-strike-alert" class="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center opacity-0 transition-all duration-150 transform scale-90">
       <div class="px-5 py-1.5 rounded-full bg-gradient-to-r from-red-600 via-amber-500 to-yellow-500 text-white font-black text-base sm:text-xl tracking-wider shadow-[0_0_30px_rgba(239,68,68,0.9)] border-2 border-yellow-200 animate-bounce flex items-center gap-2">
         <span>⚡</span>
-        <span id="strike-alert-text">滅頂！快開槍！</span>
+        <span id="strike-alert-text">滅頂！快上滑揚竿！</span>
       </div>
     </div>
 
@@ -363,6 +382,9 @@
         <span id="quick-toast-msg">放槍！</span>
       </div>
     </div>
+
+    <!-- 首次訊號低調提示：學會上滑揚竿後不再出現 -->
+    <div id="swipe-hint" class="hidden" aria-hidden="true"><span class="swipe-hint-arrow">⬆</span><span>往上滑揚竿</span></div>
 
     <!-- 搏蝦全螢幕觸控層：按住畫面任何地方都算拉竿 -->
     <div id="fight-touch-layer" class="hidden" aria-label="搏蝦：按住畫面任何地方拉竿，紅色時放手"></div>
@@ -459,9 +481,9 @@
       </div>
     </div>
 
-    <!-- Bottom Compact Action Bar (勾餌, 拋竿, 逗蝦, 開槍) -->
+    <!-- Bottom Compact Action Bar (勾餌, 拋竿, 逗蝦；揚竿改手動上滑，無開槍按鈕) -->
     <div id="normal-controls" class="absolute bottom-3 inset-x-0 z-10 flex items-center justify-center px-3 pointer-events-auto">
-      <div class="w-full max-w-md bg-slate-950/85 backdrop-blur-md border border-slate-700/80 p-1.5 rounded-2xl shadow-2xl grid grid-cols-4 gap-2">
+      <div class="w-full max-w-md bg-slate-950/85 backdrop-blur-md border border-slate-700/80 p-1.5 rounded-2xl shadow-2xl grid grid-cols-3 gap-2">
         <button id="btn-action-bait" class="py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow active:scale-95 transition disabled:opacity-40 disabled:pointer-events-none">
           <span class="text-base">🪝</span>
           <span id="label-action-bait">勾餌 0/2</span>
@@ -477,10 +499,6 @@
           <span>逗蝦</span>
         </button>
 
-        <button id="btn-action-strike" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow border border-rose-400/50 active:scale-95 transition disabled:opacity-40 disabled:pointer-events-none" disabled>
-          <span class="text-base">⚡</span>
-          <span>開槍</span>
-        </button>
       </div>
     </div>
   </main>
@@ -502,12 +520,12 @@
         <span class="mm-tag">🪝 天秤・長短鉤</span>
       </div>
       <h1 class="mm-title">台灣正宗 <span class="mm-3d">3D</span> 釣蝦</h1>
-      <p class="mm-sub">浮標<b>滅頂</b>的那一秒，你敢開槍嗎？</p>
+      <p class="mm-sub">浮標<b>滅頂</b>的那一秒，快速上滑揚竿！</p>
       <div id="mm-catches" class="mm-catches hidden"></div>
       <div id="mm-howto" class="mm-howto hidden">
         <p><b>1. 選裝備</b>　竿調性、浮標、釣餌、天秤／上下長短鉤、池位一次選好。</p>
         <p><b>2. 自己勾餌</b>　雙鉤都勾上再拋竿，沒勾餌蝦子幾乎不理你。</p>
-        <p><b>3. 等滅頂開槍</b>　盯緊浮標，穩沉滅頂瞬間揚竿，搏蝦時全螢幕按住拉竿，張力別爆表。</p>
+        <p><b>3. 等滅頂上滑揚竿</b>　盯緊浮標，穩沉滅頂瞬間手指快速往上滑揚竿，搏蝦時全螢幕按住拉竿，張力別爆表。</p>
       </div>
       <button id="btn-start-fishing" class="mm-start">🎣 開竿釣蝦</button>
       <div class="mm-secondary">
@@ -700,6 +718,18 @@
         </div>
       </div>
 
+      <!-- 搏蝦特效開關：預設關閉，選擇會記住 -->
+      <div class="fx-toggle-row">
+        <div class="fx-toggle-label">
+          <div class="fx-toggle-title">✨ 搏蝦特效</div>
+          <div class="fx-toggle-sub">震屏・閃光・張力線，預設關閉畫面較真實；震動回饋不受影響</div>
+        </div>
+        <button id="btn-toggle-fx" type="button" role="switch" aria-checked="false" aria-label="搏蝦特效開關">
+          <span id="fx-toggle-state">關閉</span>
+          <span class="fx-switch"><span class="fx-knob"></span></span>
+        </button>
+      </div>
+
       <!-- Footer Start Button -->
       <div class="px-4 py-3 bg-slate-950 border-t border-slate-800 flex items-center gap-2">
         <button id="btn-setup-back" style="flex:none" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-black text-slate-200 border border-slate-700 transition active:scale-95">🏠 回主頁</button>
@@ -833,7 +863,7 @@
       </div>
       <div class="p-4 text-xs space-y-2.5 text-slate-300">
         <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
-          <b class="text-cyan-300">🪝 1. 先勾餌再拋竿</b>：下水前點<b>勾餌</b>把餌勾上上鉤／下鉤（天秤或上下長短鉤）。雙鉤都勾就餌正常、只勾一鉤減半、<b>沒勾餌蝦子幾乎不理你</b>。看準<b>浮標滅頂</b>瞬間按下<b>⚡開槍</b>！
+          <b class="text-cyan-300">🪝 1. 先勾餌再拋竿</b>：下水前點<b>勾餌</b>把餌勾上上鉤／下鉤（天秤或上下長短鉤）。雙鉤都勾就餌正常、只勾一鉤減半、<b>沒勾餌蝦子幾乎不理你</b>。看準<b>浮標滅頂</b>瞬間，手指<b>快速往上滑揚竿</b>（滑太慢揚不起來，竿子會跟著手指走）！
         </div>
         <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
           <b class="text-amber-300">📳 2. 搏蝦全螢幕可按</b>：搏蝦時<b>按住畫面任何地方</b>都算拉竿，不必只按下方力量條！<b>🟡黃色</b>＝快按拉緊、<b>🔵藍色</b>＝適中耗體力、<b>🔴紅色</b>＝立刻放手！
@@ -1001,6 +1031,9 @@
       baitReady: false, // 玩家已看過勾餌面板（勾好或決定不勾）→ 拋竿可直接下水
       lastVibrateTime: 0,
       soundMuted: false,
+      // 搏蝦視覺特效預設關閉，玩家可在裝備選單開啟，選擇記在 localStorage
+      fxEnabled: (() => { try { return localStorage.getItem('prawn-fight-fx') === '1'; } catch (e) { return false; } })(),
+      swipeLearned: (() => { try { return localStorage.getItem('prawn-swipe-learned') === '1'; } catch (e) { return false; } })(),
     };
 
     // Rod Specifications
@@ -1348,6 +1381,51 @@
     };
     GAME.bossFrenzyTimer = 0;
 
+    /* 手動滑竿揚竿：手指上滑即時帶動竿身，速度+距離決定力道 */
+    const rodSwipe = {
+      tracking: false, locked: false, committed: false, pointerId: null,
+      startX: 0, startY: 0, lastX: 0, lastY: 0, samples: [],
+      lift: 0, targetLift: 0, side: 0, targetSide: 0, camYaw: 0, camPitch: 0
+    };
+
+    function updateFxToggleUI() {
+      const btn = document.getElementById('btn-toggle-fx');
+      const state = document.getElementById('fx-toggle-state');
+      if (btn) btn.setAttribute('aria-checked', GAME.fxEnabled ? 'true' : 'false');
+      if (state) state.innerText = GAME.fxEnabled ? '開啟' : '關閉';
+      document.body.classList.toggle('fx-off', !GAME.fxEnabled);
+    }
+    function setFxEnabled(on, silent) {
+      GAME.fxEnabled = !!on;
+      try { localStorage.setItem('prawn-fight-fx', GAME.fxEnabled ? '1' : '0'); } catch (e) {}
+      updateFxToggleUI();
+      if (!GAME.fxEnabled) {
+        const c = document.getElementById('three-container');
+        if (c) c.style.transform = '';
+        const tCanvas = document.getElementById('fight-tension-canvas');
+        if (tCanvas) {
+          const ctx = tCanvas.getContext('2d');
+          if (ctx) ctx.clearRect(0, 0, tCanvas.width, tCanvas.height);
+          tCanvas.classList.add('hidden');
+        }
+        if (typeof fishingLineGlowMesh !== 'undefined' && fishingLineGlowMesh) fishingLineGlowMesh.visible = false;
+        GAME.anim.cameraShake = 0;
+      } else if (GAME.cycle.state === 'FIGHTING') {
+        const tCanvas = document.getElementById('fight-tension-canvas');
+        if (tCanvas) tCanvas.classList.remove('hidden');
+      }
+      if (!silent) showQuickToast(GAME.fxEnabled ? '搏蝦特效已開啟' : '搏蝦特效已關閉，畫面乾淨真實', '✨');
+    }
+    function maybeShowSwipeHint() {
+      if (GAME.swipeLearned) return;
+      const el = document.getElementById('swipe-hint');
+      if (el) el.classList.remove('hidden');
+    }
+    function hideSwipeHint() {
+      const el = document.getElementById('swipe-hint');
+      if (el) el.classList.add('hidden');
+    }
+
     /* =====================================================================
        ENHANCED 3D CAMERA CONTROLLER & VIEW SYSTEM
        ===================================================================== */
@@ -1632,36 +1710,32 @@
       const baitBtn = document.getElementById('btn-action-bait');
       const teaseBtn = document.getElementById('btn-action-tease');
       const noShrimpBtn = document.getElementById('btn-action-no-shrimp');
-      const strikeBtn = document.getElementById('btn-action-strike');
 
-      if (!castBtn || !teaseBtn || !noShrimpBtn || !strikeBtn) return;
+      if (!castBtn || !teaseBtn || !noShrimpBtn) return;
+      if (state !== 'NIBBLING' && state !== 'BITING') hideSwipeHint();
 
       // "老闆沒蝦啊！" button is ALWAYS enabled (except during active fight HUD when normal-controls is hidden)
       noShrimpBtn.disabled = false;
 
       if (state === 'IDLE' || state === 'MISSED' || state === 'LANDED') {
-        // 未拋竿：線與浮標收在竿尖上方，先勾餌再拋；逗蝦/開槍還不能用
+        // 未拋竿：線與浮標收在竿尖上方，先勾餌再拋；逗蝦還不能用
         castBtn.disabled = false;
         if (castLabel) castLabel.innerText = '拋竿';
         if (baitBtn) baitBtn.disabled = false;
         teaseBtn.disabled = true;
-        strikeBtn.disabled = true;
       } else if (state === 'CAST') {
         castBtn.disabled = true;
         if (baitBtn) baitBtn.disabled = true;
         teaseBtn.disabled = true;
-        strikeBtn.disabled = true;
       } else if (state === 'SETTLED' || state === 'NIBBLING' || state === 'BITING') {
         castBtn.disabled = false; // 重拋＝收竿回來檢查/重勾餌
         if (castLabel) castLabel.innerText = '重拋';
         if (baitBtn) baitBtn.disabled = true;
         teaseBtn.disabled = false;
-        strikeBtn.disabled = false;
       } else if (state === 'FIGHTING') {
         castBtn.disabled = true;
         if (baitBtn) baitBtn.disabled = true;
         teaseBtn.disabled = true;
-        strikeBtn.disabled = true;
       }
       updateBaitUI();
     }
@@ -2464,7 +2538,7 @@
       npcAnglers = [];
       const specs = [
         { name: '阿伯釣客', x: -2.85, z: -6.35, shirtColor: 0x2563eb, hatColor: 0xfacc15, floatX: -2.55, floatZ: -3.55, quotes: ['「這池公蝦大隻喔！」', '「水泡區咬況不錯喔！」', '「少年仔，很會釣喔！」'] },
-        { name: '墨鏡大哥', x: 0.15,  z: -6.35, shirtColor: 0xdc2626, hatColor: 0x1e293b, floatX: 0.15,  floatZ: -3.45, quotes: ['「老闆～加碼放蝦啦！」', '「剛拉一組雙勾換蘆筍汁！」', '「浮標沉穩一點再開槍！」'] },
+        { name: '墨鏡大哥', x: 0.15,  z: -6.35, shirtColor: 0xdc2626, hatColor: 0x1e293b, floatX: 0.15,  floatZ: -3.45, quotes: ['「老闆～加碼放蝦啦！」', '「剛拉一組雙勾換蘆筍汁！」', '「浮標沉穩一點再上滑揚竿！」'] },
         { name: '釣蝦辣妹', x: 2.85,  z: -6.35, shirtColor: 0xdb2777, hatColor: 0xf472b6, floatX: 2.55,  floatZ: -3.55, quotes: ['「哇！彩帶蝦有一千塊耶！」', '「對面大大技術超猛！」', '「今天蝦子索餌好隨機喔～」'] }
       ];
 
@@ -4037,13 +4111,15 @@
 
       if (GAME.anim.cameraShake > 0) {
         GAME.anim.cameraShake = Math.max(0, GAME.anim.cameraShake - delta * 2.5);
-        camera.position.x += (Math.random() - 0.5) * 0.22 * GAME.anim.cameraShake;
-        camera.position.y += (Math.random() - 0.5) * 0.22 * GAME.anim.cameraShake;
+        if (GAME.fxEnabled) {
+          camera.position.x += (Math.random() - 0.5) * 0.22 * GAME.anim.cameraShake;
+          camera.position.y += (Math.random() - 0.5) * 0.22 * GAME.anim.cameraShake;
+        }
       }
 
-      // Intense 3D Camera + Full-Screen Viewport Shake during FIGHTING!
+      // Intense 3D Camera + Full-Screen Viewport Shake during FIGHTING!（特效關閉時不震屏）
       const threeContainer = document.getElementById('three-container');
-      if (GAME.cycle.state === 'FIGHTING') {
+      if (GAME.cycle.state === 'FIGHTING' && GAME.fxEnabled) {
         const rodSpec = ROD_SPECS[GAME.config.rod];
         const sweetMin = rodSpec.sweetRange[0];
         const sweetMax = rodSpec.sweetRange[1];
@@ -4106,8 +4182,8 @@
         renderer.render(scene, camera);
       }
 
-      // Render 2D Exaggerated Tension Line & Shockwave Overlay when in FIGHTING mode
-      if (GAME.cycle.state === 'FIGHTING') {
+      // Render 2D Exaggerated Tension Line & Shockwave Overlay when in FIGHTING mode（特效開啟才畫）
+      if (GAME.cycle.state === 'FIGHTING' && GAME.fxEnabled) {
         renderExaggeratedTensionLineOverlay(elapsedTime);
       }
 
@@ -4374,18 +4450,23 @@
             if (castTrailMesh) castTrailMesh.visible = false;
           }
         } else if (GAME.anim.type === 'STRIKE') {
-          // Explosive Upward Strike Whip (霸氣開槍揚竿滿弓!)
+          // 手動上滑揚竿：從手指帶到的竿身高度接續揚起，力道決定幅度
+          const power = GAME.anim.strikePower || 1;
+          const amp = Math.max(0.55, Math.min(1.25, 0.62 + power * 0.42));
+          const fromLift = Math.min(GAME.anim.strikeFromLift || 0, amp);
           if (p < 0.38) {
             const w = p / 0.38;
             const easeOut = 1 - Math.pow(1 - w, 3);
-            rodGroup.position.set(ROD_REST_POS.x, ROD_REST_POS.y + easeOut * 0.62, ROD_REST_POS.z + easeOut * 0.15);
-            rodGroup.rotation.x = ROD_REST_ROT.x + easeOut * 1.35; // Snaps sharply upward to +0.43!
-            // Full bow bend downward if hooked, or whip flex if missed
-            customSegBend = (GAME.anim.strikeOutcome === 'HOOKED') ? (-0.15 * easeOut) : (-0.11 * Math.sin(w * Math.PI));
+            const liftNow = fromLift + (amp - fromLift) * easeOut;
+            rodGroup.position.set(ROD_REST_POS.x, ROD_REST_POS.y + liftNow * 0.62, ROD_REST_POS.z + liftNow * 0.15);
+            rodGroup.rotation.x = ROD_REST_ROT.x + liftNow * 1.35;
+            rodGroup.rotation.y += (ROD_REST_ROT.y - rodGroup.rotation.y) * 0.3;
+            customSegBend = (GAME.anim.strikeOutcome === 'HOOKED') ? (-0.15 * easeOut * amp) : (-0.11 * Math.sin(w * Math.PI) * amp);
           } else {
             const w = (p - 0.38) / 0.62;
-            rodGroup.position.set(ROD_REST_POS.x, ROD_REST_POS.y + 0.62 - w * 0.62, ROD_REST_POS.z + 0.15 - w * 0.15);
-            rodGroup.rotation.x = 0.43 - w * 1.35;
+            const liftNow = amp * (1 - w);
+            rodGroup.position.set(ROD_REST_POS.x, ROD_REST_POS.y + liftNow * 0.62, ROD_REST_POS.z + liftNow * 0.15);
+            rodGroup.rotation.x = ROD_REST_ROT.x + liftNow * 1.35;
             customSegBend = (GAME.anim.strikeOutcome === 'HOOKED') ? (-0.15 * (1 - w * 0.4)) : (0.05 * Math.sin(w * Math.PI * 2) * (1 - w));
           }
 
@@ -4421,8 +4502,19 @@
           }
         }
       } else {
-        // Normal & Fighting State Rod Posture (Prominent in-frame 3D rod battle!)
-        if (GAME.cycle.state === 'FIGHTING') {
+        // 手指上滑中：竿身即時跟著手指方向與距離揚起、彎曲（線仍綁竿尖）
+        if ((GAME.cycle.state === 'SETTLED' || GAME.cycle.state === 'NIBBLING' || GAME.cycle.state === 'BITING') &&
+            (rodSwipe.lift > 0.005 || rodSwipe.targetLift > 0.005)) {
+          rodSwipe.lift += (rodSwipe.targetLift - rodSwipe.lift) * 0.38;
+          rodSwipe.side += (rodSwipe.targetSide - rodSwipe.side) * 0.38;
+          const lift = Math.min(rodSwipe.lift, 1.15);
+          rodGroup.position.set(ROD_REST_POS.x + rodSwipe.side * 0.18, ROD_REST_POS.y + lift * 0.62, ROD_REST_POS.z + lift * 0.15);
+          rodGroup.rotation.x = ROD_REST_ROT.x + lift * 1.35;
+          rodGroup.rotation.y = ROD_REST_ROT.y + rodSwipe.side * 0.30;
+          rodGroup.rotation.z = ROD_REST_ROT.z;
+          customSegBend = -0.13 * lift;
+          tensionRatio = 0.08 + lift * 0.5;
+        } else if (GAME.cycle.state === 'FIGHTING') {
           tensionRatio = Math.max(0.15, GAME.fight.tension / 100.0);
           const activePull = GAME.fight.isReeling || (GAME.fight.tapBoostTimer > 0);
           const kickJitter = (GAME.fight.shrimpBehavior === 'tail_blast' ? Math.sin(elapsedTime * 38) * 0.055 : Math.sin(elapsedTime * 22) * 0.022) * tensionRatio;
@@ -4479,7 +4571,7 @@
         lastTipWorldPos.copy(tipPos);
         lastFloatWorldPos.copy(floatPos);
 
-        if (GAME.cycle.state === 'FIGHTING') {
+        if (GAME.cycle.state === 'FIGHTING' && GAME.fxEnabled) {
           const sweetMin = rodSpec.sweetRange[0];
           const sweetMax = rodSpec.sweetRange[1];
           const t = GAME.fight.tension;
@@ -4538,7 +4630,7 @@
             .addVectors(tipPos, floatPos)
             .multiplyScalar(0.5);
 
-          const isTight = (GAME.anim.type === 'STRIKE');
+          const isTight = (GAME.anim.type === 'STRIKE' || rodSwipe.lift > 0.35);
           const sagAmount = isTight ? 0.02 : (!isInWaterState() ? 0.0 : (1.0 - Math.min(tensionRatio * 1.5, 0.95)) * 0.38);
           midPoint.y -= sagAmount;
 
@@ -4623,7 +4715,7 @@
         GAME.cycle.strikeWindowTime -= delta;
 
         if (GAME.cycle.strikeWindowTime <= 0) {
-          triggerMissedCycle('吐餌！蝦子把餌吃完吐鉤溜走了，下次看準浮標滅頂時機開槍！');
+          triggerMissedCycle('吐餌！蝦子把餌吃完吐鉤溜走了，下次看準浮標滅頂快速上滑揚竿！');
         }
       } else if (GAME.cycle.state === 'FIGHTING') {
         updateFightPhysics(delta);
@@ -4641,8 +4733,9 @@
       const spotPos = getSpotCoordinates(GAME.config.spot);
       triggerWaterRipple(spotPos.x, spotPos.z, 0.95, 1);
 
-      // No UI hints shown! Player must watch the 3D float directly.
+      // No float hints! Only a one-time low-key swipe tutorial until learned.
       updateActionButtons('NIBBLING');
+      maybeShowSwipeHint();
     }
 
     function triggerBitePhase() {
@@ -4655,9 +4748,10 @@
       const spotPos = getSpotCoordinates(GAME.config.spot);
       triggerWaterRipple(spotPos.x, spotPos.z, 1.35, 2);
 
-      // Zero operation prompts or banners! Purely visual 3D float submerge.
+      // Zero float prompts! Only a one-time low-key swipe tutorial until learned.
       hideCenterAlert();
       updateActionButtons('BITING');
+      maybeShowSwipeHint();
     }
 
     function flashStrikeImpactOverlay(badgeText, badgeGradient) {
@@ -4846,45 +4940,152 @@
       }, 1850);
     }
 
-    function actionStrike() {
+    /* 手動上滑揚竿：時機判定沿用原本滅頂窗，力道由滑動速度+距離決定 */
+    function actionStrike(swipePower) {
       initAudio();
       if (GAME.cycle.state === 'FIGHTING' || GAME.cycle.state === 'CAST') return;
       if (!isInWaterState()) {
         showQuickToast('還沒拋竿下水，先勾餌拋竿吧', '🪝');
         return;
       }
+      const power = (typeof swipePower === 'number' && isFinite(swipePower)) ? swipePower : 1;
 
       playSound('strike');
+      hideSwipeHint();
+      if (!GAME.swipeLearned) {
+        GAME.swipeLearned = true;
+        try { localStorage.setItem('prawn-swipe-learned', '1'); } catch (e) {}
+      }
 
-      // Determine outcome before triggering 3D Strike Whip & Water Column (requires waiting for BITING or final deep sink!)
+      // Determine outcome (requires waiting for BITING or final deep sink!)
       let outcome = 'EMPTY';
       if (GAME.cycle.state === 'BITING' || (GAME.cycle.state === 'NIBBLING' && GAME.cycle.shrimpTimer < 0.25)) {
         outcome = 'HOOKED';
       } else if (GAME.cycle.state === 'NIBBLING') {
         outcome = 'EARLY';
       }
+      // 過猛才有脫鉤風險，第一版寬容：只有極端暴力上滑才小機率脫鉤
+      if (outcome === 'HOOKED' && power > 1.55 && Math.random() < 0.10) outcome = 'OVER';
 
-      // Trigger Full 3D Strike Animation, Camera Recoil & Water Column Fountain!
       GAME.anim.type = 'STRIKE';
       GAME.anim.timer = 0;
-      GAME.anim.duration = 0.78;
+      GAME.anim.duration = Math.max(0.55, Math.min(0.85, 0.88 - power * 0.20));
       GAME.anim.strikeOutcome = outcome;
-      GAME.anim.cameraShake = 1.0;
+      GAME.anim.strikePower = power;
+      GAME.anim.strikeFromLift = Math.min(rodSwipe.lift, 1.1);
+      GAME.anim.cameraShake = GAME.fxEnabled ? Math.min(1.2, power) : 0;
+      rodSwipe.lift = 0;
+      rodSwipe.targetLift = 0;
+      rodSwipe.targetSide = 0;
 
       if (floatGroup) {
-        triggerWaterSplash(floatGroup.position.x, floatGroup.position.z, 55, 'lift');
+        // 特效關閉時只留自然小水花，開啟才有大水柱粒子
+        triggerWaterSplash(floatGroup.position.x, floatGroup.position.z, GAME.fxEnabled ? 55 : 12, 'lift');
       }
 
       if (outcome === 'HOOKED') {
-        flashStrikeImpactOverlay('⚡ 霸氣開槍！正吃中大蝦！！ ⚡', 'from-amber-500 via-red-600 to-rose-600');
+        if (GAME.fxEnabled) flashStrikeImpactOverlay('⚡ 漂亮揚竿！正吃中大蝦！！ ⚡', 'from-amber-500 via-red-600 to-rose-600');
         triggerSuccessfulHook();
+      } else if (outcome === 'OVER') {
+        if (GAME.fxEnabled) flashStrikeImpactOverlay('💥 揚太猛脫鉤！', 'from-slate-700 via-amber-700 to-red-800');
+        triggerMissedCycle('揚太猛脫鉤了！上滑快就好，不用拚命甩！');
       } else if (outcome === 'EARLY') {
-        flashStrikeImpactOverlay('💥 放槍！太早開竿，蝦未吞鉤！', 'from-slate-700 via-amber-700 to-red-800');
-        triggerMissedCycle('放槍！太早開竿，蝦子還在雙螯試探尚未吞鉤！');
+        if (GAME.fxEnabled) flashStrikeImpactOverlay('💥 放槍！太早揚竿，蝦未吞鉤！', 'from-slate-700 via-amber-700 to-red-800');
+        triggerMissedCycle('放槍！太早揚竿，蝦子還在雙螯試探尚未吞鉤！');
       } else {
-        flashStrikeImpactOverlay('💨 猛力揚竿！水柱破空而出！', 'from-cyan-700 via-sky-600 to-blue-800');
+        if (GAME.fxEnabled) flashStrikeImpactOverlay('💨 猛力揚竿！水柱破空而出！', 'from-cyan-700 via-sky-600 to-blue-800');
         triggerMissedCycle('空竿！浮標尚未滅頂，標組破水飛起！重新勾餌再拋！');
       }
+    }
+
+    /* 上滑手勢：與相機拖曳/勾餌/搏蝦按壓分工
+       - 只有下水等待訊號（SETTLED/NIBBLING/BITING）才啟用；搏蝦、勾餌面板、彈窗、按鈕上都不觸發
+       - 橫向或慢速拖曳 = 相機；垂直上滑一旦成立就鎖定竿子並還原相機角度
+       - 快速上滑（距離+速度達標）才判定揚竿；慢滑只輕提竿身，放手回落、不判失敗 */
+    function setupSwipeStrike() {
+      const isBlockedTarget = (t) => !t || !t.closest || !!t.closest(
+        'button, input, select, textarea, #normal-controls, #bait-panel, #fight-hud, #fight-touch-layer, #surface-grab-hud, #quick-spot-bar, #top-header, #main-menu, [id^="modal-"]');
+      const inSwipeState = () => !mainMenuOpen && GAME.anim.type === 'NONE' &&
+        (GAME.cycle.state === 'SETTLED' || GAME.cycle.state === 'NIBBLING' || GAME.cycle.state === 'BITING');
+
+      window.addEventListener('pointerdown', (e) => {
+        if (!inSwipeState() || isBlockedTarget(e.target)) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        initAudio();
+        rodSwipe.tracking = true;
+        rodSwipe.locked = false;
+        rodSwipe.committed = false;
+        rodSwipe.pointerId = e.pointerId;
+        rodSwipe.startX = rodSwipe.lastX = e.clientX;
+        rodSwipe.startY = rodSwipe.lastY = e.clientY;
+        rodSwipe.samples = [{ x: e.clientX, y: e.clientY, t: performance.now() }];
+        rodSwipe.camYaw = cameraCtrl.targetYaw;
+        rodSwipe.camPitch = cameraCtrl.targetPitch;
+        rodSwipe.targetLift = 0;
+        rodSwipe.targetSide = 0;
+      }, { passive: true });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!rodSwipe.tracking || e.pointerId !== rodSwipe.pointerId) return;
+        if (!inSwipeState()) { rodSwipe.tracking = false; rodSwipe.targetLift = 0; rodSwipe.targetSide = 0; return; }
+        const now = performance.now();
+        rodSwipe.lastX = e.clientX;
+        rodSwipe.lastY = e.clientY;
+        rodSwipe.samples.push({ x: e.clientX, y: e.clientY, t: now });
+        while (rodSwipe.samples.length > 2 && now - rodSwipe.samples[0].t > 160) rodSwipe.samples.shift();
+
+        const dx = e.clientX - rodSwipe.startX;
+        const dyUp = rodSwipe.startY - e.clientY;
+
+        // 近 100ms 上滑速度 (px/ms)
+        let ref = rodSwipe.samples[0];
+        for (let i = rodSwipe.samples.length - 1; i >= 0; i--) {
+          if (now - rodSwipe.samples[i].t >= 55) { ref = rodSwipe.samples[i]; break; }
+        }
+        const dt = Math.max(1, now - ref.t);
+        const vel = (ref.y - e.clientY) / dt;
+
+        const verticalDominant = dyUp > 12 && dyUp >= Math.abs(dx) * 0.6;
+        if (verticalDominant) {
+          if (!rodSwipe.locked) {
+            rodSwipe.locked = true;
+            cameraCtrl.isDragging = false;
+            cameraCtrl.targetYaw = rodSwipe.camYaw;
+            cameraCtrl.targetPitch = rodSwipe.camPitch;
+          }
+          rodSwipe.targetLift = Math.max(0, Math.min(1.15, dyUp / 175));
+          rodSwipe.targetSide = Math.max(-1, Math.min(1, dx / 240));
+        } else if (!rodSwipe.locked) {
+          rodSwipe.targetLift = 0;
+          rodSwipe.targetSide = 0;
+        }
+
+        const fastEnough = vel >= 0.38 || (dyUp >= 120 && vel >= 0.30);
+        if (!rodSwipe.committed && dyUp >= 48 && dyUp >= Math.abs(dx) * 0.7 && fastEnough) {
+          rodSwipe.committed = true;
+          rodSwipe.tracking = false;
+          rodSwipe.locked = false;
+          const power = Math.max(0.35, Math.min(1.7, 0.45 + (vel - 0.38) * 0.55 + dyUp / 260));
+          actionStrike(power);
+        }
+      }, { passive: true });
+
+      const endSwipe = (e) => {
+        if (!rodSwipe.tracking) return;
+        if (e && e.pointerId !== undefined && e.pointerId !== rodSwipe.pointerId) return;
+        const endY = (e && typeof e.clientY === 'number') ? e.clientY : rodSwipe.lastY;
+        const dyUp = rodSwipe.startY - endY;
+        rodSwipe.tracking = false;
+        rodSwipe.locked = false;
+        rodSwipe.targetLift = 0;
+        rodSwipe.targetSide = 0;
+        // 慢滑一大段卻沒揚起來：還沒學會時低調提醒一次
+        if (!rodSwipe.committed && dyUp > 85 && !GAME.swipeLearned) {
+          showQuickToast('揚太慢了，快速往上滑才揚得起來', '⬆');
+        }
+      };
+      window.addEventListener('pointerup', endSwipe);
+      window.addEventListener('pointercancel', endSwipe);
     }
 
     /* Toggle 100% Clean Screen Mode during FIGHTING: hides ALL UI & headers, leaving ONLY #btn-fight-reel! */
@@ -4924,7 +5125,8 @@
       if (isFighting) {
         closeBaitPanel();
         if (fightHud) fightHud.classList.remove('hidden');
-        if (tCanvas) tCanvas.classList.remove('hidden');
+        if (tCanvas && GAME.fxEnabled) tCanvas.classList.remove('hidden');
+        else if (tCanvas) tCanvas.classList.add('hidden');
         // 全螢幕觸控層蓋住畫面：搏蝦期間點任何地方都算拉竿，其他按鈕不會被誤觸
         if (touchLayer) touchLayer.classList.remove('hidden');
       } else {
@@ -5168,7 +5370,7 @@
           GAME.fight.behaviorTimer = 1.0 + Math.random() * 0.7;
           playSound('tail_kick');
           if (floatGroup) {
-            triggerWaterSplash(floatGroup.position.x, floatGroup.position.z, 18, 'entry');
+            triggerWaterSplash(floatGroup.position.x, floatGroup.position.z, GAME.fxEnabled ? 18 : 5, 'entry');
           }
         } else if (roll < 0.72) {
           // Slack rush forward: drops tension rapidly toward Yellow!
@@ -5256,7 +5458,7 @@
       // 4. As soon as shrimp runs out of stamina (0%), launch 3D Landing Fly animation!
       if (GAME.fight.shrimpStamina <= 0) {
         if (floatGroup) {
-          triggerWaterSplash(floatGroup.position.x, floatGroup.position.z, 55, 'lift');
+          triggerWaterSplash(floatGroup.position.x, floatGroup.position.z, GAME.fxEnabled ? 55 : 16, 'lift');
         }
         triggerLandingVictory();
         return;
@@ -6384,7 +6586,11 @@
       if (btnNoShrimp) {
         btnNoShrimp.addEventListener('click', actionNoShrimp);
       }
-      document.getElementById('btn-action-strike').addEventListener('click', actionStrike);
+      // 揚竿改手動上滑（無開槍按鈕）；搏蝦特效開關在裝備選單
+      setupSwipeStrike();
+      const fxBtn = document.getElementById('btn-toggle-fx');
+      if (fxBtn) fxBtn.addEventListener('click', () => { initAudio(); setFxEnabled(!GAME.fxEnabled); });
+      updateFxToggleUI();
 
       // 勾餌面板：點鉤子勾/卸餌、雙鉤都勾、清除、拋竿下水（沒勾也能拋）
       document.getElementById('btn-action-bait').addEventListener('click', () => {
@@ -6491,7 +6697,7 @@
           } else if (GAME.cycle.state === 'IDLE' || GAME.cycle.state === 'MISSED' || GAME.cycle.state === 'LANDED') {
             actionCast();
           } else if (GAME.cycle.state === 'BITING' || GAME.cycle.state === 'NIBBLING') {
-            actionStrike();
+            if (!e.repeat) showQuickToast('快速往上滑揚竿！（滑鼠拖曳往上也可以）', '⬆');
           } else if (GAME.cycle.state === 'FIGHTING') {
             GAME.fight.isReeling = true;
           }
@@ -6771,6 +6977,7 @@
       attachEventListeners();
       recalculateEnvironment();
       updateBaitUI();
+      updateFxToggleUI();
       updateActionButtons('IDLE');
 
       // 先進主頁面封面，點「開竿釣蝦」才進裝備選單
