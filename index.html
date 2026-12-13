@@ -724,7 +724,7 @@
       <div class="px-4 py-3 bg-slate-950 border-t border-slate-800 flex items-center gap-2">
         <button id="btn-setup-back" style="flex:none" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-black text-slate-200 border border-slate-700 transition active:scale-95">🏠 回主頁</button>
         <button id="btn-confirm-start" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 text-sm font-black text-slate-950 shadow-lg shadow-cyan-500/25 transition active:scale-95">
-          🪝 選好了，去勾餌！
+          🎣 選好了，進蝦場！
         </button>
       </div>
     </div>
@@ -5038,18 +5038,17 @@
           updateBaitVisuals3D();
           showQuickToast('收竿一看：餌溶到只剩空鉤，重新勾餌', '🪝');
         } else if (hookedBaitCount() > 0 && GAME.cycle.baitIntegrity < 0.45) {
-          showQuickToast('收竿一看：餌溶小了，建議補勾新餌', '☁️');
+          showQuickToast('收竿一看：餌溶小了，點下方勾餌補新餌', '☁️');
         } else {
-          showQuickToast('收竿了，檢查餌勾好再拋', '🪝');
+          showQuickToast('收竿了，自由活動；要再釣點下方勾餌', '🎣');
         }
-        openBaitPanel();
+        closeBaitPanel(); // 收竿回自由畫面，不自動彈勾餌面板，等玩家自己點
         return;
       }
 
-      // 還沒看過勾餌面板就按拋竿 → 先進勾餌狀態（沒勾也可以在面板直接拋）
+      // 還沒點過勾餌就按拋竿快捷鍵 → 只提示，不自動彈面板（勾餌讓玩家自己點）
       if (!GAME.baitReady) {
-        openBaitPanel();
-        showQuickToast('先勾餌再下水（沒勾也能直接拋）', '🪝');
+        showQuickToast('先點下方勾餌，勾好再拋竿下水', '🪝');
         return;
       }
       doCast();
@@ -7337,9 +7336,9 @@
         recalculateEnvironment();
         if (!isInWaterState()) {
           GAME.cycle.state = 'IDLE';
+          closeBaitPanel(); // 進場先自由活動（拖視野看場景），勾餌等玩家自己點下方按鈕
           updateActionButtons('IDLE');
-          showQuickToast('裝備選好了，先把餌勾上雙鉤！', '🪝');
-          openBaitPanel();
+          showQuickToast('進蝦場了，自由看看；要釣再點下方勾餌', '🎣');
         }
       });
     }
